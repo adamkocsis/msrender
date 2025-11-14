@@ -1,0 +1,35 @@
+---
+title: "The title of my cool project"
+author:
+  - name: My beautiful name
+    orcid: 0000-0002-9028-665X
+    email: good.email@address.fu
+    affiliations:
+      - name: The place where I work.
+mainfont: Roboto
+pdf-engine: xelatex
+keep-tex: true
+format:
+  pdf:
+    toc: false
+    number-sections: false
+    template-partials:
+      - title.tex
+    documentclass: article
+    include-in-header:
+      text: |
+        \usepackage{lineno}
+        \linenumbers
+        \usepackage{textcomp}
+        \usepackage{setspace}
+        \doublespacing
+        \usepackage{mathtools}
+        \usepackage[margin=0.5in]{geometry}
+        \usepackage[noblocks]{authblk}
+        \renewcommand*{\Authsep}{, }
+        \renewcommand*{\Authand}{, }
+        \renewcommand*{\Authands}{, }
+        \renewcommand\Affilfont{\small}
+    colorlinks: true
+bibliography: '<path/to/your/bib/file>'
+---

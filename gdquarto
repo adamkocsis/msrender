@@ -1,0 +1,47 @@
+#!/bin/bash
+
+# the name of the project will be given as a positional argument
+#project='icosa'
+
+project="$@"
+
+# Get the location
+projlist=$(dirname "$0")/project.config
+projline=$(grep $project $projlist)
+mslocation=${projline##*:}
+
+echo $mslocation
+
+# simple thing
+set +o noclobber
+
+# go to desktop
+cd ~/Desktop
+
+# convert to markdownn, do substitutions
+pandoc --wrap=preserve $project"_ms.docx" -o $project"_ms.md"
+rm $project"_ms.docx"
+
+# make TEX viable
+# Remove insered images
+sed -i '/^\!\[\]/d' $project"_ms.md"
+
+# remove unneccessary escapes
+sed -i 's/\\\\/~~~/g' $project"_ms.md" && sed -i 's/\\//g' $project"_ms.md" && sed -i 's/~~~/\\/g' $project"_ms.md"
+
+
+# copy header to desktop
+\cp $mslocation/$project"_header.qmd"  ./$project"_ms.qmd"
+
+# combine and copy back
+sed '0,/^EVERYTHING-BEFORE-THIS-IS-REPLACED-WITH-QUARTO-HEADER/d' $project"_ms.md" >> $project"_ms.qmd"
+\cp $project"_ms.qmd" $mslocation/$project"_ms.qmd"
+
+# clean up
+rm $project"_ms.md"
+rm $project"_ms.qmd"
+
+# and render
+cd $mslocation
+quarto render $project"_ms.qmd"
+xdg-open $project"_ms.pdf"

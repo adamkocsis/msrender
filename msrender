@@ -1,0 +1,83 @@
+#!/bin/bash
+
+# the name of the project will be given as a positional argument
+#project='icosa'
+
+project="$@"
+
+# Get the location
+projlist=$(dirname "$0")/project.config
+projline=$(grep -e ^$project $projlist)
+
+# what kind of document is this
+doctype=${projline##*:}
+
+if [ "$doctype" == "ms" ]; then
+docname=$project"_"$doctype
+else
+docname=$project
+fi
+
+# where is the document
+restline=${projline%:*}
+mslocation=${restline##*:}
+
+#echo $mslocation
+
+# simple thing
+set +o noclobber
+
+# go to desktop
+cd ~/Desktop
+
+# convert to markdownn, do substitutions
+#pandoc --wrap=preserve  $project"_ms.docx" -t markdown-multiline_tables-simple_tables-pipe_tables -o $project"_ms.md"
+pandoc --wrap=preserve  $docname".docx" -o $docname".md" #issue with escaping backslash
+# rm $project"_ms.docx"
+
+# make TEX viable...
+# Remove insered images
+sed -i '/^\!\[\]/d' $docname".md"
+
+# replace double backslashes with double tildes 
+sed -i 's/\\\\/~~/g' $docname".md"
+
+# replace every colon with §!, otherwise pandoc will temper with it
+sed -i 's/\:/§!/g' $docname".md"
+
+# rerun markdown conversion so the tables are properly formatted
+pandoc --wrap=preserve  $docname".md" -t gfm -o $docname"2.md" #issue with escaping backslash
+# there is a chance that the colons in the tables might become problems
+
+# remove first 
+rm $docname".md"
+
+# delete unnecessary escapes
+sed -i 's/\\//g' $docname"2.md"
+
+# give back necessary backslashes
+sed -i 's/~~/\\/g' $docname"2.md"
+
+# give back the colons
+sed -i 's/§!/\:/g' $docname"2.md"
+
+# copy header to desktop
+\cp $mslocation/$project"_header.qmd"  ./$docname".qmd"
+
+# combine and copy back
+sed '0,/^EVERYTHING-BEFORE-THIS-IS-REPLACED-WITH-QUARTO-HEADER/d' $docname"2.md" >> $docname".qmd"
+\cp $docname".qmd" $mslocation/$docname".qmd"
+
+# clean up
+rm $docname"2.md"
+rm $docname".qmd"
+
+# and render
+cd $mslocation
+quarto render $docname".qmd"
+if [ -f $docname".pdf" ]; then
+	xdg-open $docname".pdf"
+fi
+if [ -f $docname".html" ]; then
+	xdg-open $docname".html"
+fi
